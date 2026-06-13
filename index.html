@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World Cup 2026 – Penalty Shootout</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Barlow+Condensed:wght@400;700;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --turf-dark:   #1a472a;
+      --turf-mid:    #2d6a4f;
+      --turf-light:  #3a8c63;
+      --gold:        #FFD700;
+      --gold-glow:   #ffec6e;
+      --red:         #FF4444;
+      --red-glow:    #ff9999;
+      --white:       #FFFFFF;
+      --post:        #f0f0f0;
+      --arcade-bg:   #0a0a0a;
+      --panel:       #111a14;
+      --text-dim:    #8ab89a;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Barlow Condensed', sans-serif;
+      background: var(--arcade-bg);
+      color: var(--white);
+      overflow-x: hidden;
+    }
+
+    /* ── SCANLINE overlay ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,.18) 2px,
+        rgba(0,0,0,.18) 4px
+      );
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* ── LAYOUT ── */
+    .page-wrap {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 12px 32px;
+    }
+
+    /* ── AD SPACES ── */
+    .ad-top, .ad-bottom {
+      width: 100%;
+      max-width: 728px;
+      min-height: 90px;
+      background: #1a1a1a;
+      border: 1px dashed #2a3a2a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #3a5a3a;
+      font-size: 11px;
+      letter-spacing: 1px;
+    }
+    .ad-top  { margin-bottom: 18px; }
+    .ad-bottom { margin-top: 24px; }
+
+    /* ── HEADER ── */
+    header {
+      text-align: center;
+      padding: 20px 0 10px;
+      width: 100%;
+    }
+    .trophy { font-size: clamp(28px, 7vw, 48px); line-height: 1; }
+    h1 {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(9px, 2.8vw, 15px);
+      color: var(--gold);
+      text-shadow: 0 0 14px var(--gold), 0 2px 0 #8a6800;
+      letter-spacing: 1px;
+      line-height: 1.6;
+      margin-top: 6px;
+    }
+    .subtitle {
+      font-size: clamp(13px, 3.5vw, 18px);
+      font-weight: 700;
+      color: var(--text-dim);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    /* ── SCORE BAR ── */
+    .score-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      margin: 14px 0;
+      flex-wrap: wrap;
+    }
+    .score-chip {
+      background: var(--panel);
+      border: 2px solid var(--turf-mid);
+      border-radius: 8px;
+      padding: 8px 20px;
+      text-align: center;
+    }
+    .score-chip .label {
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .score-chip .value {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(14px, 4vw, 22px);
+      color: var(--gold);
+      text-shadow: 0 0 8px var(--gold);
+      margin-top: 4px;
+    }
+    .shot-dots {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .dot {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--turf-mid);
+      background: var(--panel);
+      transition: background .3s, border-color .3s, box-shadow .3s;
+    }
+    .dot.goal  { background: var(--gold);   border-color: var(--gold);  box-shadow: 0 0 8px var(--gold); }
+    .dot.saved { background: var(--red);    border-color: var(--red);   box-shadow: 0 0 8px var(--red); }
+
+    /* ── PITCH / GAME AREA ── */
+    .pitch {
+      width: 100%;
+      max-width: 540px;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255,255,255,.03) 0px, rgba(255,255,255,.03) 1px,
+          transparent 1px, transparent 60px
+        ),
+        linear-gradient(180deg, var(--turf-dark) 0%, var(--turf-mid) 100%);
+      border: 3px solid #2a4a2a;
+      border-radius: 14px;
+      position: relative;
+      padding-bottom: 24px;
+      overflow: hidden;
+      box-shadow: 0 0 40px rgba(0,0,0,.7), inset 0 0 60px rgba(0,0,0,.3);
+    }
+
+    /* pitch stripe lines */
+    .pitch::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        180deg,
+        transparent 0px, transparent 38px,
+        rgba(255,255,255,.04) 38px, rgba(255,255,255,.04) 76px
+      );
+      pointer-events: none;
+    }
+
+    /* ── GOAL ── */
+    .goal-area {
+      position: relative;
+      margin: 24px auto 0;
+      width: min(88%, 400px);
+    }
+
+    /* crossbar + posts drawn with CSS */
+    .goal-frame {
+      position: relative;
+      width: 100%;
+      padding-top: 44%; /* aspect ratio */
+      border-top: 6px solid var(--post);
+      border-left: 6px solid var(--post);
+      border-right: 6px solid var(--post);
+      border-radius: 4px 4px 0 0;
+      box-shadow: 0 0 14px rgba(240,240,240,.35), inset 0 0 30px rgba(0,0,0,.4);
+      background: transparent;
+    }
+
+    /* goal net pattern */
+    .goal-frame::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        repeating-linear-gradient(0deg,   rgba(255,255,255,.12) 0, rgba(255,255,255,.12) 1px, transparent 1px, transparent 18px),
+        repeating-linear-gradient(90deg,  rgba(255,255,255,.12) 0, rgba(255,255,255,.12) 1px, transparent 1px, transparent 18px);
+      pointer-events: none;
+    }
+
+    /* goal shadow on turf */
+    .goal-shadow {
+      height: 12px;
+      background: linear-gradient(180deg, rgba(0,0,0,.5), transparent);
+      margin: 0 12px;
+    }
+
+    /* ── GOALKEEPER ── */
+    .gk-wrap {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60px;
+      height: 80px;
+      transition: transform .25s ease;
+      z-index: 10;
+    }
+
+    .gk {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    /* body */
+    .gk-body {
+      position: absolute;
+      bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 30px; height: 44px;
+      background: linear-gradient(160deg, #e8f4e8 30%, #b8d8b8);
+      border-radius: 8px 8px 4px 4px;
+      border: 2px solid rgba(0,0,0,.2);
+    }
+    /* jersey number */
+    .gk-body::after {
+      content: '1';
+      position: absolute;
+      top: 10px; left: 50%; transform: translateX(-50%);
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      color: var(--turf-dark);
+    }
+
+    /* head */
+    .gk-head {
+      position: absolute;
+      bottom: 44px; left: 50%; transform: translateX(-50%);
+      width: 24px; height: 24px;
+      background: #f5c5a3;
+      border-radius: 50%;
+      border: 2px solid rgba(0,0,0,.15);
+    }
+    /* gloves */
+    .gk-arm-l, .gk-arm-r {
+      position: absolute;
+      bottom: 14px;
+      width: 14px; height: 10px;
+      background: #FFD700;
+      border-radius: 5px;
+      border: 1px solid rgba(0,0,0,.2);
+    }
+    .gk-arm-l { right: calc(50% + 14px); transform: rotate(20deg); }
+    .gk-arm-r { left: calc(50% + 14px);  transform: rotate(-20deg); }
+    /* legs */
+    .gk-leg-l, .gk-leg-r {
+      position: absolute;
+      bottom: 0;
+      width: 12px; height: 18px;
+      background: #2d6a4f;
+      border-radius: 4px 4px 6px 6px;
+    }
+    .gk-leg-l { right: calc(50% + 2px); }
+    .gk-leg-r { left: calc(50% + 2px); }
+
+    /* GK animations */
+    @keyframes diveLeft  { 0%{transform:translateX(0) rotate(0)}  40%{transform:translateX(-80px) rotate(-30deg)} 100%{transform:translateX(-72px) rotate(-25deg)} }
+    @keyframes diveRight { 0%{transform:translateX(0) rotate(0)}  40%{transform:translateX( 80px) rotate( 30deg)} 100%{transform:translateX( 68px) rotate( 25deg)} }
+    @keyframes diveCenter{ 0%{transform:translateX(0) scaleY(1)}  40%{transform:translateX(0) scaleY(.7) translateY(10px)} 100%{transform:translateX(0) scaleY(.75) translateY(8px)} }
+    @keyframes bounce    { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(-6px)} }
+    @keyframes shake     { 0%,100%{transform:translateX(-50%)} 25%{transform:translateX(calc(-50% - 4px))} 75%{transform:translateX(calc(-50% + 4px))} }
+
+    .gk-wrap.dive-left   { animation: diveLeft   .4s ease forwards; }
+    .gk-wrap.dive-right  { animation: diveRight  .4s ease forwards; }
+    .gk-wrap.dive-center { animation: diveCenter .4s ease forwards; }
+    .gk-wrap.celebrate   { animation: bounce .4s ease 3; }
+    .gk-wrap.shake-anim  { animation: shake .15s ease 3; }
+
+    /* ── BALL ── */
+    .ball {
+      position: absolute;
+      bottom: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 28px; height: 28px;
+      background: radial-gradient(circle at 35% 35%, #fff 0%, #ccc 60%, #888 100%);
+      border-radius: 50%;
+      border: 2px solid #333;
+      opacity: 0;
+      z-index: 20;
+      transition: none;
+    }
+    @keyframes shootLeft   { 0%{bottom:-20px;left:50%;opacity:1} 60%{bottom:60%;left:22%;opacity:1} 100%{bottom:70%;left:18%;opacity:0} }
+    @keyframes shootCenter { 0%{bottom:-20px;left:50%;opacity:1} 60%{bottom:65%;left:50%;opacity:1} 100%{bottom:75%;left:50%;opacity:0} }
+    @keyframes shootRight  { 0%{bottom:-20px;left:50%;opacity:1} 60%{bottom:60%;left:78%;opacity:1} 100%{bottom:70%;left:82%;opacity:0} }
+    .ball.shoot-left   { animation: shootLeft   .45s ease forwards; }
+    .ball.shoot-center { animation: shootCenter .45s ease forwards; }
+    .ball.shoot-right  { animation: shootRight  .45s ease forwards; }
+
+    /* ── RESULT FLASH ── */
+    .result-flash {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(18px, 5vw, 32px);
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 30;
+      text-shadow: 0 0 20px currentColor;
+      white-space: nowrap;
+    }
+    @keyframes flashIn { 0%{opacity:0;transform:translate(-50%,-50%) scale(.5)} 30%{opacity:1;transform:translate(-50%,-50%) scale(1.15)} 70%{opacity:1;transform:translate(-50%,-50%) scale(1)} 100%{opacity:0;transform:translate(-50%,-50%) scale(.9)} }
+    .result-flash.show { animation: flashIn .9s ease forwards; }
+    .result-flash.goal  { color: var(--gold); }
+    .result-flash.saved { color: var(--red); }
+
+    /* ── SHOOT BUTTONS ── */
+    .buttons-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 20px;
+      padding: 0 4px;
+      flex-wrap: nowrap;
+      width: 100%;
+      max-width: 540px;
+    }
+
+    .shoot-btn {
+      flex: 1;
+      max-width: 160px;
+      padding: 16px 8px;
+      background: linear-gradient(160deg, #2d6a4f, #1a472a);
+      border: 2px solid var(--turf-light);
+      border-radius: 10px;
+      color: var(--white);
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(7px, 2.2vw, 11px);
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      position: relative;
+      overflow: hidden;
+      transition: transform .12s, box-shadow .12s, background .12s;
+      box-shadow: 0 4px 0 #0d2a1a, 0 6px 16px rgba(0,0,0,.4);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .shoot-btn::before {
+      content: '';
+      position: absolute;
+      top: 0; left: -80%;
+      width: 60%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.12), transparent);
+      transform: skewX(-20deg);
+      transition: left .4s ease;
+    }
+    .shoot-btn:hover::before { left: 130%; }
+    .shoot-btn:hover { background: linear-gradient(160deg, #3a8c63, #2d6a4f); box-shadow: 0 4px 0 #0d2a1a, 0 6px 20px rgba(45,106,79,.5); }
+    .shoot-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #0d2a1a, 0 3px 8px rgba(0,0,0,.4); }
+    .shoot-btn.left-btn  { border-color: #5bc4f0; }
+    .shoot-btn.right-btn { border-color: #f0a05b; }
+    .shoot-btn .arrow { display: block; font-size: clamp(16px, 4vw, 22px); margin-bottom: 6px; }
+    .shoot-btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+    /* ── END SCREEN ── */
+    .end-screen {
+      display: none;
+      text-align: center;
+      padding: 28px 20px;
+      background: var(--panel);
+      border: 2px solid var(--turf-mid);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 540px;
+      margin-top: 10px;
+      animation: fadeUp .5s ease;
+    }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+    .end-screen.visible { display: block; }
+    .end-title {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(10px, 3.5vw, 18px);
+      margin-bottom: 16px;
+      line-height: 1.8;
+    }
+    .end-title.hero  { color: var(--gold);  text-shadow: 0 0 20px var(--gold); }
+    .end-title.meh   { color: #88ccaa; }
+    .end-title.retry { color: var(--red);   text-shadow: 0 0 14px var(--red); }
+
+    .final-score {
+      font-size: clamp(40px, 12vw, 72px);
+      font-weight: 900;
+      line-height: 1;
+      color: var(--white);
+      margin-bottom: 6px;
+    }
+    .final-score span { color: var(--text-dim); font-size: .55em; }
+    .final-label {
+      font-size: clamp(14px, 3.5vw, 18px);
+      color: var(--text-dim);
+      letter-spacing: 2px;
+      margin-bottom: 20px;
+    }
+    .replay-btn {
+      display: inline-block;
+      padding: 16px 40px;
+      background: var(--gold);
+      color: #000;
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(9px, 2.5vw, 13px);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #8a6800, 0 6px 20px rgba(255,215,0,.3);
+      transition: transform .12s, box-shadow .12s;
+      letter-spacing: 1px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .replay-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #8a6800, 0 10px 24px rgba(255,215,0,.4); }
+    .replay-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #8a6800; }
+
+    /* ── HISTORY MINI ── */
+    .history {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+    .hist-chip {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+    .hist-chip.g { background: rgba(255,215,0,.15); border: 1px solid var(--gold); color: var(--gold); }
+    .hist-chip.s { background: rgba(255,68,68,.15);  border: 1px solid var(--red);  color: var(--red); }
+
+    /* ── FOOTER ── */
+    footer {
+      color: var(--text-dim);
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-align: center;
+      margin-top: 16px;
+      opacity: .5;
+    }
+
+    @media (max-width: 380px) {
+      .shoot-btn { padding: 14px 4px; }
+      .score-chip { padding: 6px 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- AdSense Code Place -->
+
+<div class="page-wrap">
+
+  <!-- Top Ad -->
+  <div class="ad-top">[ Advertisement ]</div>
+
+  <header>
+    <div class="trophy">🏆</div>
+    <h1>PENALTY<br>SHOOTOUT</h1>
+    <div class="subtitle">FIFA World Cup 2026</div>
+  </header>
+
+  <!-- Score bar -->
+  <div class="score-bar">
+    <div class="score-chip">
+      <div class="label">Goals</div>
+      <div class="value" id="goals-val">0</div>
+    </div>
+    <div class="shot-dots" id="shot-dots">
+      <div class="dot" id="dot-1"></div>
+      <div class="dot" id="dot-2"></div>
+      <div class="dot" id="dot-3"></div>
+      <div class="dot" id="dot-4"></div>
+      <div class="dot" id="dot-5"></div>
+    </div>
+    <div class="score-chip">
+      <div class="label">Shots</div>
+      <div class="value" id="shots-val">0 <span style="font-size:.6em;color:#8ab89a">/ 5</span></div>
+    </div>
+  </div>
+
+  <!-- Pitch -->
+  <div class="pitch">
+
+    <div class="goal-area">
+      <div class="goal-frame">
+        <!-- GK lives inside goal-frame -->
+        <div class="gk-wrap" id="gk">
+          <div class="gk">
+            <div class="gk-head"></div>
+            <div class="gk-body"></div>
+            <div class="gk-arm-l"></div>
+            <div class="gk-arm-r"></div>
+            <div class="gk-leg-l"></div>
+            <div class="gk-leg-r"></div>
+          </div>
+        </div>
+        <!-- Ball -->
+        <div class="ball" id="ball"></div>
+        <!-- Result flash -->
+        <div class="result-flash" id="result-flash"></div>
+      </div>
+      <div class="goal-shadow"></div>
+    </div>
+
+  </div><!-- /pitch -->
+
+  <!-- Shoot buttons -->
+  <div class="buttons-row" id="btn-row">
+    <button class="shoot-btn left-btn"   onclick="shoot('left')"  >
+      <span class="arrow">←</span>LEFT
+    </button>
+    <button class="shoot-btn center-btn" onclick="shoot('center')">
+      <span class="arrow">↑</span>CENTER
+    </button>
+    <button class="shoot-btn right-btn"  onclick="shoot('right')" >
+      <span class="arrow">→</span>RIGHT
+    </button>
+  </div>
+
+  <!-- End screen -->
+  <div class="end-screen" id="end-screen">
+    <div class="final-score" id="final-score">0<span>/5</span></div>
+    <div class="final-label">GOALS SCORED</div>
+    <div class="end-title" id="end-title"></div>
+    <button class="replay-btn" onclick="resetGame()">▶ PLAY AGAIN</button>
+    <div class="history" id="history-row"></div>
+  </div>
+
+  <!-- Bottom Ad -->
+  <div class="ad-bottom">[ Advertisement ]</div>
+
+  <footer>© 2026 Penalty Shootout · For Fun Only</footer>
+
+</div><!-- /page-wrap -->
+
+<!-- AdSense Code Place -->
+
+<script>
+  const TOTAL_SHOTS = 5;
+  const GOAL_RATE   = 0.60;
+
+  let goals  = 0;
+  let shots  = 0;
+  let busy   = false;
+  let history = [];
+
+  const gk          = document.getElementById('gk');
+  const ball        = document.getElementById('ball');
+  const flash       = document.getElementById('result-flash');
+  const goalsVal    = document.getElementById('goals-val');
+  const shotsVal    = document.getElementById('shots-val');
+  const endScreen   = document.getElementById('end-screen');
+  const endTitle    = document.getElementById('end-title');
+  const finalScore  = document.getElementById('final-score');
+  const historyRow  = document.getElementById('history-row');
+  const btnRow      = document.getElementById('btn-row');
+  const dots        = [1,2,3,4,5].map(i => document.getElementById('dot-'+i));
+
+  function clearClasses(el, ...cls) { cls.forEach(c => el.classList.remove(c)); }
+
+  function shoot(direction) {
+    if (busy || shots >= TOTAL_SHOTS) return;
+    busy = true;
+
+    // Disable buttons
+    btnRow.querySelectorAll('.shoot-btn').forEach(b => b.disabled = true);
+
+    const isGoal   = Math.random() < GOAL_RATE;
+    const gkDir    = ['left','center','right'][Math.floor(Math.random() * 3)];
+
+    // Animate ball
+    clearClasses(ball, 'shoot-left','shoot-center','shoot-right');
+    void ball.offsetWidth; // reflow
+    ball.classList.add('shoot-' + direction);
+
+    // Animate GK
+    clearClasses(gk, 'dive-left','dive-right','dive-center','celebrate','shake-anim');
+    void gk.offsetWidth;
+    gk.classList.add('dive-' + gkDir);
+
+    // After short delay, show result
+    setTimeout(() => {
+      // Show flash
+      clearClasses(flash, 'show','goal','saved');
+      void flash.offsetWidth;
+
+      if (isGoal) {
+        goals++;
+        flash.textContent = '⚽ GOAL!';
+        flash.classList.add('show','goal');
+        history.push('g');
+        // brief GK shake of disappointment
+        setTimeout(() => {
+          clearClasses(gk, 'dive-left','dive-right','dive-center');
+          gk.classList.add('shake-anim');
+        }, 350);
+      } else {
+        flash.textContent = '🧤 SAVED!';
+        flash.classList.add('show','saved');
+        history.push('s');
+        // GK celebrate
+        setTimeout(() => {
+          clearClasses(gk, 'dive-left','dive-right','dive-center');
+          gk.classList.add('celebrate');
+        }, 350);
+      }
+
+      shots++;
+      updateScoreUI();
+
+      // Wait for animation then re-enable or end
+      setTimeout(() => {
+        resetPositions();
+        if (shots >= TOTAL_SHOTS) {
+          setTimeout(showEndScreen, 400);
+        } else {
+          btnRow.querySelectorAll('.shoot-btn').forEach(b => b.disabled = false);
+          busy = false;
+        }
+      }, 1000);
+
+    }, 430);
+  }
+
+  function resetPositions() {
+    clearClasses(gk, 'dive-left','dive-right','dive-center','celebrate','shake-anim');
+    clearClasses(ball, 'shoot-left','shoot-center','shoot-right');
+    flash.classList.remove('show','goal','saved');
+    flash.textContent = '';
+  }
+
+  function updateScoreUI() {
+    goalsVal.textContent = goals;
+    shotsVal.innerHTML   = shots + ' <span style="font-size:.6em;color:#8ab89a">/ 5</span>';
+    dots.forEach((d,i) => {
+      d.classList.remove('goal','saved');
+      if (i < history.length) d.classList.add(history[i] === 'g' ? 'goal' : 'saved');
+    });
+  }
+
+  function showEndScreen() {
+    endScreen.classList.add('visible');
+    btnRow.style.opacity = '.3';
+    btnRow.querySelectorAll('.shoot-btn').forEach(b => b.disabled = true);
+
+    finalScore.innerHTML = goals + '<span>/5</span>';
+
+    // Rating
+    endTitle.className = 'end-title';
+    if (goals === 5)       { endTitle.textContent = '🏆 PERFECT LEGEND!';    endTitle.classList.add('hero'); }
+    else if (goals >= 4)   { endTitle.textContent = '🌟 WORLD CUP HERO!';    endTitle.classList.add('hero'); }
+    else if (goals >= 3)   { endTitle.textContent = '✅ SOLID SHOOTER!';     endTitle.classList.add('meh'); }
+    else if (goals >= 2)   { endTitle.textContent = '😅 ALMOST THERE...';    endTitle.classList.add('meh'); }
+    else if (goals === 1)  { endTitle.textContent = '😬 KEEP PRACTICING!';   endTitle.classList.add('retry'); }
+    else                   { endTitle.textContent = '😱 BACK TO TRAINING!';  endTitle.classList.add('retry'); }
+
+    // History chips
+    historyRow.innerHTML = history.map((r,i) =>
+      `<div class="hist-chip ${r}">${r === 'g' ? '⚽ GOAL' : '🧤 SAVED'} #${i+1}</div>`
+    ).join('');
+  }
+
+  function resetGame() {
+    goals = 0; shots = 0; busy = false; history = [];
+    updateScoreUI();
+    endScreen.classList.remove('visible');
+    btnRow.style.opacity = '1';
+    btnRow.querySelectorAll('.shoot-btn').forEach(b => b.disabled = false);
+    resetPositions();
+  }
+</script>
+
+</body>
+</html>
